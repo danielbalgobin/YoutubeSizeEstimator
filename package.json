@@ -1,0 +1,9 @@
+{
+  "name": "youtube-size-estimator-function",
+  "version": "1.0.0",
+  "description": "Netlify function for YouTube video size estimation",
+  "main": "estimate-size.js",
+  "dependencies": {
+    "ytdl-core": "^4.11.5"
+  }
+}

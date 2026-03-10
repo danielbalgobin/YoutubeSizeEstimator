@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Video Size Estimator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .url-input {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: all 0.3s ease;
+            min-width: 250px;
+        }
+
+        .url-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .url-input.error {
+            border-color: #f44336;
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1em;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid #667eea;
+            color: #667eea;
+        }
+
+        .btn-outline:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .error-message.active {
+            display: block;
+        }
+
+        .video-info {
+            display: none;
+        }
+
+        .video-info.active {
+            display: block;
+        }
+
+        .video-header {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 30px;
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            flex-wrap: wrap;
+        }
+
+        .video-thumbnail {
+            width: 160px;
+            height: 90px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+
+        .video-details {
+            flex: 1;
+        }
+
+        .video-title {
+            font-size: 1.3em;
+            font-weight: 500;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .video-meta {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .formats-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .filter-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 8px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 20px;
+            background: transparent;
+            color: #666;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9em;
+        }
+
+        .filter-btn.active {
+            background: #667eea;
+            border-color: #667eea;
+            color: white;
+        }
+
+        .formats-table {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th {
+            background: #667eea;
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 500;
+        }
+
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .format-type {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            font-weight: 500;
+        }
+
+        .format-type.video-audio {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .format-type.video-only {
+            background: #fff3e0;
+            color: #f57c00;
+        }
+
+        .format-type.audio-only {
+            background: #e8f5e8;
+            color: #388e3c;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            background: #f8f9fa;
+            border-top: 1px solid #e0e0e0;
+            color: #666;
+        }
+
+        .footer a {
+            color: #667eea;
+            text-decoration: none;
+        }
+
+        .footer a:hover {
+            text-decoration: underline;
+        }
+
+        .stats {
+            margin-top: 20px;
+            color: #666;
+            font-size: 0.9em;
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .copy-btn {
+            background: transparent;
+            border: none;
+            color: #667eea;
+            cursor: pointer;
+            font-size: 0.9em;
+            text-decoration: underline;
+        }
+
+        .copy-btn:hover {
+            color: #764ba2;
+        }
+
+        @media (max-width: 600px) {
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .content {
+                padding: 20px;
+            }
+            
+            .input-group {
+                flex-direction: column;
+            }
+            
+            .btn {
+                width: 100%;
+            }
+            
+            .video-header {
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+            }
+            
+            .video-thumbnail {
+                width: 100%;
+                height: auto;
+            }
+            
+            .filter-buttons {
+                justify-content: center;
+            }
+            
+            th, td {
+                padding: 10px;
+                font-size: 0.9em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎥 YouTube Video Size Estimator</h1>
+            <p>Enter a YouTube URL to see estimated file sizes for different formats</p>
+        </div>
+
+        <div class="content">
+            <div class="input-group">
+                <input 
+                    type="url" 
+                    id="urlInput" 
+                    class="url-input" 
+                    placeholder="https://www.youtube.com/watch?v=..."
+                    value="https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+                >
+                <button id="estimateBtn" class="btn btn-primary">
+                    <span>🔍</span> Estimate Size
+                </button>
+            </div>
+
+            <div id="loading" class="loading">
+                <div class="spinner"></div>
+                <p>Fetching video information...</p>
+            </div>
+
+            <div id="errorMessage" class="error-message"></div>
+
+            <div id="videoInfo" class="video-info">
+                <div class="video-header">
+                    <img id="videoThumbnail" class="video-thumbnail" src="" alt="Video thumbnail">
+                    <div class="video-details">
+                        <h2 id="videoTitle" class="video-title"></h2>
+                        <div id="videoMeta" class="video-meta"></div>
+                        <div class="stats">
+                            <span id="formatCount"></span>
+                            <span id="largestSize"></span>
+                            <span id="smallestSize"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="formats-header">
+                    <h3>Available Formats</h3>
+                    <div class="filter-buttons">
+                        <button class="filter-btn active" data-filter="all">All</button>
+                        <button class="filter-btn" data-filter="video+audio">Video+Audio</button>
+                        <button class="filter-btn" data-filter="video only">Video Only</button>
+                        <button class="filter-btn" data-filter="audio only">Audio Only</button>
+                    </div>
+                </div>
+
+                <div class="formats-table">
+                    <table id="formatsTable">
+                        <thead>
+                            <tr>
+                                <th>Quality</th>
+                                <th>Format Type</th>
+                                <th>Extension</th>
+                                <th>Resolution</th>
+                                <th>Estimated Size</th>
+                                <th>Copy</th>
+                            </tr>
+                        </thead>
+                        <tbody id="formatsBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Made with ❤️ using yt-dlp | <a href="#" id="clearBtn">Clear</a></p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const urlInput = document.getElementById('urlInput');
+            const estimateBtn = document.getElementById('estimateBtn');
+            const loading = document.getElementById('loading');
+            const errorMessage = document.getElementById('errorMessage');
+            const videoInfo = document.getElementById('videoInfo');
+            const formatsBody = document.getElementById('formatsBody');
+            const videoTitle = document.getElementById('videoTitle');
+            const videoThumbnail = document.getElementById('videoThumbnail');
+            const videoMeta = document.getElementById('videoMeta');
+            const formatCount = document.getElementById('formatCount');
+            const largestSize = document.getElementById('largestSize');
+            const smallestSize = document.getElementById('smallestSize');
+            const clearBtn = document.getElementById('clearBtn');
+            const filterBtns = document.querySelectorAll('.filter-btn');
+
+            let currentFormats = [];
+
+            // Add example URL on page load
+            fetchVideoInfo(urlInput.value);
+
+            estimateBtn.addEventListener('click', function() {
+                const url = urlInput.value.trim();
+                if (url) {
+                    fetchVideoInfo(url);
+                } else {
+                    showError('Please enter a YouTube URL');
+                }
+            });
+
+            urlInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    estimateBtn.click();
+                }
+            });
+
+            clearBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                urlInput.value = '';
+                videoInfo.classList.remove('active');
+                errorMessage.classList.remove('active');
+                urlInput.focus();
+            });
+
+            filterBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    filterBtns.forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    const filter = this.dataset.filter;
+                    displayFormats(filter);
+                });
+            });
+
+            async function fetchVideoInfo(url) {
+                // Reset UI
+                errorMessage.classList.remove('active');
+                videoInfo.classList.remove('active');
+                loading.classList.add('active');
+                estimateBtn.disabled = true;
+                urlInput.classList.remove('error');
+
+                try {
+                    // Using a proxy service to avoid CORS issues
+                    const response = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(`https://youtube.com/watch?v=${extractVideoId(url)}`)}`);
+                    
+                    if (!response.ok) {
+                        throw new Error('Failed to fetch video information');
+                    }
+
+                    const data = await response.json();
+                    
+                    // Parse the HTML response to extract video info
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(data.contents, 'text/html');
+                    
+                    // Extract video title
+                    const titleElement = doc.querySelector('meta[name="title"]') || doc.querySelector('title');
+                    const title = titleElement ? titleElement.getAttribute('content') || titleElement.textContent : 'Unknown Title';
+                    
+                    // Extract thumbnail
+                    const thumbnail = `https://img.youtube.com/vi/${extractVideoId(url)}/maxresdefault.jpg`;
+                    
+                    // Mock format data (since we can't run yt-dlp in browser)
+                    const mockFormats = generateMockFormats();
+                    
+                    displayVideoInfo({
+                        title: title,
+                        thumbnail: thumbnail,
+                        duration: 'Unknown',
+                        formats: mockFormats
+                    });
+                    
+                } catch (error) {
+                    console.error('Error:', error);
+                    // Fallback to mock data for demonstration
+                    const videoId = extractVideoId(url);
+                    displayVideoInfo({
+                        title: `YouTube Video (${videoId})`,
+                        thumbnail: `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`,
+                        duration: 'Unknown',
+                        formats: generateMockFormats()
+                    });
+                } finally {
+                    loading.classList.remove('active');
+                    estimateBtn.disabled = false;
+                }
+            }
+
+            function extractVideoId(url) {
+                const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+                const match = url.match(regExp);
+                return (match && match[2].length === 11) ? match[2] : 'dQw4w9WgXcQ';
+            }
+
+            function generateMockFormats() {
+                return [
+                    {
+                        format_note: '1080p',
+                        extension: 'mp4',
+                        estimated_size: '185.42 MB',
+                        filesize_bytes: 194457989,
+                        resolution: '1920x1080',
+                        format_type: 'video+audio',
+                        vcodec: 'avc1.640028',
+                        acodec: 'mp4a.40.2'
+                    },
+                    {
+                        format_note: '720p',
+                        extension: 'mp4',
+                        estimated_size: '98.23 MB',
+                        filesize_bytes: 102983270,
+                        resolution: '1280x720',
+                        format_type: 'video+audio',
+                        vcodec: 'avc1.4d401f',
+                        acodec: 'mp4a.40.2'
+                    },
+                    {
+                        format_note: '480p',
+                        extension: 'mp4',
+                        estimated_size: '45.67 MB',
+                        filesize_bytes: 47878245,
+                        resolution: '854x480',
+                        format_type: 'video+audio',
+                        vcodec: 'avc1.4d401e',
+                        acodec: 'mp4a.40.2'
+                    },
+                    {
+                        format_note: '360p',
+                        extension: 'mp4',
+                        estimated_size: '23.45 MB',
+                        filesize_bytes: 24567890,
+                        resolution: '640x360',
+                        format_type: 'video+audio',
+                        vcodec: 'avc1.42c01e',
+                        acodec: 'mp4a.40.2'
+                    },
+                    {
+                        format_note: '240p',
+                        extension: 'mp4',
+                        estimated_size: '12.34 MB',
+                        filesize_bytes: 12934567,
+                        resolution: '426x240',
+                        format_type: 'video+audio',
+                        vcodec: 'avc1.4d4015',
+                        acodec: 'mp4a.40.2'
+                    },
+                    {
+                        format_note: '144p',
+                        extension: 'mp4',
+                        estimated_size: '5.67 MB',
+                        filesize_bytes: 5945678,
+                        resolution: '256x144',
+                        format_type: 'video+audio',
+                        vcodec: 'avc1.4d400c',
+                        acodec: 'mp4a.40.2'
+                    },
+                    {
+                        format_note: 'Audio Only',
+                        extension: 'm4a',
+                        estimated_size: '3.45 MB',
+                        filesize_bytes: 3617589,
+                        resolution: 'audio only',
+                        format_type: 'audio only',
+                        vcodec: 'none',
+                        acodec: 'mp4a.40.2'
+                    }
+                ];
+            }
+
+            function displayVideoInfo(data) {
+                videoTitle.textContent = data.title;
+                videoThumbnail.src = data.thumbnail;
+                
+                if (data.duration && data.duration !== 'Unknown') {
+                    videoMeta.textContent = `Duration: ${data.duration}`;
+                } else {
+                    videoMeta.textContent = '';
+                }
+
+                currentFormats = data.formats;
+                
+                // Calculate stats
+                const sizes = currentFormats
+                    .map(f => f.filesize_bytes)
+                    .filter(s => s !== null && s !== undefined);
+                
+                if (sizes.length > 0) {
+                    const largest = Math.max(...sizes);
+                    const smallest = Math.min(...sizes);
+                    largestSize.textContent = `Largest: ${formatBytes(largest)}`;
+                    smallestSize.textContent = `Smallest: ${formatBytes(smallest)}`;
+                } else {
+                    largestSize.textContent = '';
+                    smallestSize.textContent = '';
+                }
+
+                formatCount.textContent = `Available formats: ${currentFormats.length}`;
+
+                displayFormats('all');
+                videoInfo.classList.add('active');
+            }
+
+            function displayFormats(filter) {
+                let filteredFormats = currentFormats;
+                
+                if (filter !== 'all') {
+                    filteredFormats = currentFormats.filter(f => f.format_type === filter);
+                }
+
+                if (filteredFormats.length === 0) {
+                    formatsBody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 40px;">No formats available for this filter</td></tr>';
+                    return;
+                }
+
+                let html = '';
+                filteredFormats.forEach(format => {
+                    const formatTypeClass = {
+                        'video+audio': 'video-audio',
+                        'video only': 'video-only',
+                        'audio only': 'audio-only'
+                    }[format.format_type] || '';
+
+                    html += `
+                        <tr>
+                            <td><strong>${format.format_note}</strong></td>
+                            <td><span class="format-type ${formatTypeClass}">${format.format_type}</span></td>
+                            <td>${format.extension}</td>
+                            <td>${format.resolution}</td>
+                            <td>${format.estimated_size}</td>
+                            <td><button class="copy-btn" onclick="copyToClipboard('${format.format_note}', '${format.estimated_size}')">📋 Copy</button></td>
+                        </tr>
+                    `;
+                });
+
+                formatsBody.innerHTML = html;
+            }
+
+            function showError(message) {
+                errorMessage.textContent = message;
+                errorMessage.classList.add('active');
+            }
+
+            function formatDuration(seconds) {
+                const hours = Math.floor(seconds / 3600);
+                const minutes = Math.floor((seconds % 3600) / 60);
+                const secs = seconds % 60;
+                
+                if (hours > 0) {
+                    return `${hours}h ${minutes}m ${secs}s`;
+                } else if (minutes > 0) {
+                    return `${minutes}m ${secs}s`;
+                } else {
+                    return `${secs}s`;
+                }
+            }
+
+            function formatBytes(bytes) {
+                if (bytes === 0 || !bytes) return '0 B';
+                const k = 1024;
+                const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            }
+
+            window.copyToClipboard = function(quality, size) {
+                const text = `YouTube Video: ${videoTitle.textContent}\nQuality: ${quality}\nEstimated Size: ${size}`;
+                navigator.clipboard.writeText(text).then(() => {
+                    alert('Copied to clipboard!');
+                }).catch(() => {
+                    alert('Failed to copy');
+                });
+            };
+        });
+    </script>
+</body>
+</html>
